@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Undangan - Acara Keluarga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Leaflet CSS (untuk peta) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-sA+e2q3Qb2kyXgkY0s6NfKq0VZbM0bKf5f9fF+2w5r0=" crossorigin=""/>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="main" aria-live="polite">
+
+      <!-- SPLASH / WELCOME -->
+      <section id="screen-splash" class="screen active fade-in">
+        <div style="cursor:pointer">
+          <div class="welcome-title" id="welcome-click">Wilujeng Sumping</div>
+        </div>
+      </section>
+
+      <!-- INVITATION -->
+      <section id="screen-invite" class="screen">
+        <div>
+          <h1 id="event-title">Undangan Arisan Kaluwarga</h1>
+          <p id="event-date" class="sub">Tanggal 13 September 2025</p>
+          <p class="meta">Mangga dipariksa waktos sareng tempatna</p>
+
+          <div class="btn-row">
+            <button id="btn-yes" class="btn yes">Tiasa Hadir</button>
+            <button id="btn-no" class="btn no">Hapunten, Heunteu Tiasa</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RSVP YES -->
+      <section id="screen-yes" class="screen">
+        <div>
+          <h1>Hatur Nuhun</h1>
+          <p class="sub">Kami ngantosan kahadiranna</p>
+
+          <div id="map" aria-label="Peta lokasi acara"></div>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap">
+            <button id="change-rsvp" class="btn">Robah Jawaban</button>
+          </div>
+
+          <p class="meta" style="margin-top:10px" id="event-address">Alamat: KPAD Sejahtera Blok H-30</p>
+        </div>
+      </section>
+
+      <!-- RSVP NO -->
+      <section id="screen-no" class="screen">
+        <div>
+          <h1>Hatur Nuhun</h1>
+          <p class="sub">Mugia tiasa hadir dina waktos sanes</p>
+          <div style="margin-top:18px">
+            <button id="back-to-invite" class="btn primary">Balik deui</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-o9N1j8k4tQm1qGqv6V1sQ0Xw3Yk7Gg2b8a2g9g3q3Eo=" crossorigin=""></script>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyVTvFyc_L4QzgCJvcsfQnHsOYqVExlH8D_cCFboIPk38AbG1PDG4r7IKYhAdZdv8Fd/exec"; // Ganti dengan URL Web App Google Apps Script
+
+    // Navigasi antar layar
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // Kirim respon ke Google Spreadsheet
+    function submitResponse(status) {
+      const nama = prompt("Masukkan nama Anda:");
+      if (!nama) return;
+
+      fetch(WEB_APP_URL, {
+        method: "POST",
+        body: JSON.stringify({ nama: nama, status: status }),
+        headers: { "Content-Type": "application/json" }
+      })
+      .then(res => res.text())
+      .then(txt => {
+        if (status === "Ya" || status === "Tiasa Hadir") {
+          showScreen("screen-yes");
+          initMap();
+        } else {
+          showScreen("screen-no");
+        }
+      })
+      .catch(err => {
+        alert("Gagal mengirim respon: " + err);
+      });
+    }
+
+    // Peta Lokasi
+    function initMap() {
+      const coords = [-6.847771, 107.467429];
+      const zoom = 14;
+      try {
+        const map = L.map('map').setView(coords, zoom);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+        }).addTo(map);
+        L.marker(coords).addTo(map).bindPopup("Lokasi Acara").openPopup();
+      } catch (e) {
+        alert("Gagal inisialisasi peta: " + e);
+      }
+    }
+
+    // Event listeners
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("welcome-click").addEventListener("click", () => showScreen("screen-invite"));
+      document.getElementById("btn-yes").addEventListener("click", () => submitResponse("Tiasa Hadir"));
+      document.getElementById("btn-no").addEventListener("click", () => submitResponse("Heunteu Tiasa"));
+      document.getElementById("back-to-invite").addEventListener("click", () => showScreen("screen-invite"));
+      document.getElementById("change-rsvp").addEventListener("click", () => showScreen("screen-invite"));
+    });
+  </script>
+</body>
+</html>
